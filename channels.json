@@ -3,8 +3,7 @@
   "channels": [
     {"name": "freeproxysocks5", "mode": "plain_socks5"},
     {"name": "socks5freertl", "mode": "plain_socks5"},
-    {"name": "AbyssVPN", "mode": "plain_socks5"},
-    {"name": "otcfxq", "mode": "mixed", "limit": 150}
+    {"name": "AbyssVPN", "mode": "plain_socks5"}
   ],
   "lists": [
     {"name": "ndt-http", "url": "https://raw.githubusercontent.com/nguyenduytan/NDT-Proxy-Scraper/main/http.txt", "protocol": "http"},
