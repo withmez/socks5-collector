@@ -38,5 +38,5 @@ python3 collect.py --limit 50      # 每个频道看 50 条帖子（默认 30）
 
 ## 自动更新
 
-`.github/workflows/collect.yml` 每 6 小时跑一次 `collect.py --verify`，有变化就自动 commit 回仓库。
+`.github/workflows/collect.yml` 每 3 小时跑一次 `collect.py --verify`，有变化就自动 commit 回仓库。
 也可以手动在 Actions 页点 "Run workflow"。
