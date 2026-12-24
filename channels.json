@@ -2,8 +2,14 @@
   "channels": [
     {"name": "freeproxysocks5", "mode": "plain_socks5"},
     {"name": "socks5freertl", "mode": "plain_socks5"},
+    {"name": "AbyssVPN", "mode": "plain_socks5"},
     {"name": "ps_free_proxy_list", "mode": "mixed"},
     {"name": "toproxylab", "mode": "mixed"},
     {"name": "otcfxq", "mode": "mixed", "limit": 150}
+  ],
+  "lists": [
+    {"name": "ndt-http", "url": "https://raw.githubusercontent.com/nguyenduytan/NDT-Proxy-Scraper/main/http.txt", "protocol": "http"},
+    {"name": "maximilianfeix-http", "url": "https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/http.txt", "protocol": "http"},
+    {"name": "maximilianfeix-https", "url": "https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/https.txt", "protocol": "http"}
   ]
 }
