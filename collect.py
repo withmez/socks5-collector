@@ -26,7 +26,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 IP = r"(?:\d{1,3}\.){3}\d{1,3}"
-SCHEME_RE = re.compile(rf"socks5://({IP}):(\d{{2,5}})")
+# socks5://host:port  or  socks5://user:pass@host:port  (anything after the port, e.g. #tag, is ignored)
+SCHEME_RE = re.compile(rf"socks5://(?:([^\s:/@]+):([^\s@/]+)@)?({IP}):(\d{{2,5}})")
 PLAIN_RE = re.compile(rf"(?<![\d.])({IP}):(\d{{2,5}})(?!\d)")
 TG_SOCKS_RE = re.compile(rf"tg://socks\?server=({IP})(?:&amp;|&)port=(\d{{2,5}})")
 
@@ -37,29 +38,38 @@ def _ok(host: str, port: int) -> bool:
     return all(0 <= int(o) <= 255 for o in host.split("."))
 
 
-def extract(text: str, links: list[str], mode: str) -> set[tuple[str, int]]:
+def build_url(host: str, port: int, user: str | None = None, pwd: str | None = None) -> str:
+    if user:
+        return f"socks5://{user}:{pwd}@{host}:{port}"
+    return f"socks5://{host}:{port}"
+
+
+def extract(text: str, links: list[str], mode: str) -> list[tuple[str, int, str | None, str | None]]:
     """Pull socks5 candidates out of one post.
+
+    Returns ``(host, port, username, password)`` tuples (auth fields are None
+    for plain ``socks5://host:port`` / ``tg://socks`` entries).
 
     mode:
       ``mixed``        - only explicit socks5:// URLs and tg://socks deep links
       ``plain_socks5`` - channel posts bare ``ip:port`` lines that are all socks5
     """
-    found: set[tuple[str, int]] = set()
+    found: dict[tuple[str, int, str, str], tuple] = {}
     for m in SCHEME_RE.finditer(text or ""):
-        host, port = m.group(1), int(m.group(2))
+        user, pwd, host, port = m.group(1), m.group(2), m.group(3), int(m.group(4))
         if _ok(host, port):
-            found.add((host, port))
+            found[(host, port, user or "", pwd or "")] = (host, port, user, pwd)
     for blob in [text or "", *(links or [])]:
         for m in TG_SOCKS_RE.finditer(blob):
             host, port = m.group(1), int(m.group(2))
             if _ok(host, port):
-                found.add((host, port))
+                found[(host, port, "", "")] = (host, port, None, None)
     if mode == "plain_socks5":
         for m in PLAIN_RE.finditer(text or ""):
             host, port = m.group(1), int(m.group(2))
             if _ok(host, port):
-                found.add((host, port))
-    return found
+                found[(host, port, "", "")] = (host, port, None, None)
+    return list(found.values())
 
 
 def tcp_check(host: str, port: int, timeout: float = 3.0) -> int | None:
@@ -90,25 +100,36 @@ def main() -> int:
 
     for ch in channels:
         name, mode = ch["name"], ch.get("mode", "mixed")
+        limit = ch.get("limit", args.limit)
         try:
-            posts = tg.scrape(name, limit=args.limit)
+            posts = tg.scrape(name, limit=limit)
         except Exception as exc:  # noqa: BLE001 - keep going on single channel failure
             print(f"[warn] {name}: {type(exc).__name__}: {exc}", file=__import__("sys").stderr)
             continue
         n = 0
         for post in posts:
-            for host, port in extract(post.text or "", post.links or [], mode):
+            for host, port, user, pwd in extract(post.text or "", post.links or [], mode):
                 key = (host, port)
                 n += 1
-                if key not in all_hits:
-                    all_hits[key] = {
+                cur = all_hits.get(key)
+                if cur is None:
+                    entry = {
                         "host": host,
                         "port": port,
-                        "socks5": f"socks5://{host}:{port}",
+                        "socks5": build_url(host, port, user, pwd),
                         "source": name,
                         "source_date": post.date.isoformat() if post.date else None,
                         "post_url": getattr(post, "url", None),
                     }
+                    if user:
+                        entry["username"] = user
+                        entry["password"] = pwd
+                    all_hits[key] = entry
+                elif not cur.get("username") and user:
+                    # upgrade an anonymous entry to the authenticated one
+                    cur["socks5"] = build_url(host, port, user, pwd)
+                    cur["username"] = user
+                    cur["password"] = pwd
         per_source[name] = n
         print(f"[ok] {name:20s} posts={len(posts):3d} hits={n:4d}")
 
