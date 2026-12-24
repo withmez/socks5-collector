@@ -1,0 +1,8 @@
+{
+  "channels": [
+    {"name": "freeproxysocks5", "mode": "plain_socks5"},
+    {"name": "socks5freertl", "mode": "plain_socks5"},
+    {"name": "ps_free_proxy_list", "mode": "mixed"},
+    {"name": "toproxylab", "mode": "mixed"}
+  ]
+}

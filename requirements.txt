@@ -1,0 +1,1 @@
+telegram-channel-scraper>=2.0.0
