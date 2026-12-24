@@ -22,8 +22,6 @@ Telegram 部分只用 t.me/s/ 网页预览，**免 TG 账号、免 api_id、免 
 | [@freeproxysocks5](https://t.me/s/freeproxysocks5) | `plain_socks5` | 正文直接贴一排 `ip:port`（俄语，标 "Рабочие SOCKS5"），量最大，约 3400 条/页 |
 | [@socks5freertl](https://t.me/s/socks5freertl) | `plain_socks5` | 每条 20 个 socks5，带地区和延迟，更新频繁 |
 | [@AbyssVPN](https://t.me/s/AbyssVPN) | `plain_socks5` | 每帖一个「🌐 服务器: ip:port / 🔗 协议: SOCKS5」的住宅代理，量大更新勤 |
-| [@ps_free_proxy_list](https://t.me/s/ps_free_proxy_list) | `mixed` | ProxyScrape，socks4/socks5/http 混排，只取 `socks5://` 行 |
-| [@toproxylab](https://t.me/s/toproxylab) | `mixed` | 16K 订阅俄语频道，取 `tg://socks?server=&port=` 深链 |
 | [@otcfxq](https://t.me/s/otcfxq) | `mixed` (limit 150) | 混发 CF 优选 IP 和带账号密码的 `socks5://user:pass@ip:port#tag` 的 socks5 帖，只取 socks5 行 |
 
 模式说明：
@@ -31,6 +29,8 @@ Telegram 部分只用 t.me/s/ 网页预览，**免 TG 账号、免 api_id、免 
 - `mixed`：只认显式的 `socks5://ip:port` / `socks5://user:pass@ip:port` 和 `tg://socks?server=...&port=...` 深链；
 - `plain_socks5`：频道正文里所有 `ip:port` 都当作 socks5（仅用于确认是纯 socks5 的频道）；
 - 可选 `limit`：该频道抓多少条帖子（默认用 `--limit`）。
+- 频道健康检查：`stale_after_hours`（默认 48）内没发帖的频道会自动跳过；每次运行的 `posts / last_post / age_hours / stale / hits` 会写进 `proxies.json` 的 `channel_health`。
+- 已剔除：`@ps_free_proxy_list`（12-23 起帖子没内容了）、`@toproxylab`（最近 10 天的帖子测活全灭）。
 
 ### lists —— 纯文本 HTTP 代理列表（GitHub raw）
 

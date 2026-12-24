@@ -1,10 +1,9 @@
 {
+  "stale_after_hours": 48,
   "channels": [
     {"name": "freeproxysocks5", "mode": "plain_socks5"},
     {"name": "socks5freertl", "mode": "plain_socks5"},
     {"name": "AbyssVPN", "mode": "plain_socks5"},
-    {"name": "ps_free_proxy_list", "mode": "mixed"},
-    {"name": "toproxylab", "mode": "mixed"},
     {"name": "otcfxq", "mode": "mixed", "limit": 150}
   ],
   "lists": [

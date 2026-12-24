@@ -159,9 +159,11 @@ def main() -> int:
     cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
     channels = cfg.get("channels", [])
     lists = cfg.get("lists", [])
+    stale_after = cfg.get("stale_after_hours", 48)
 
     all_hits: dict[tuple[str, int], dict] = {}
     per_source: dict[str, int] = {}
+    channel_health: dict[str, dict] = {}
 
     def add(proto: str, host: str, port: int, user: str | None, pwd: str | None,
             source: str, when: str | None, post_url: str | None) -> None:
@@ -188,6 +190,7 @@ def main() -> int:
             cur["password"] = pwd
 
     import tgscraper as tg
+    now = datetime.now(timezone.utc)
 
     for ch in channels:
         name, mode = ch["name"], ch.get("mode", "mixed")
@@ -198,6 +201,19 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001 - keep going on single channel failure
             print(f"[warn] {name}: {type(exc).__name__}: {exc}", file=sys.stderr)
             continue
+        last = max((p.date for p in posts if p.date), default=None)
+        age_h = (now - last).total_seconds() / 3600 if last else None
+        channel_health[name] = {
+            "posts": len(posts),
+            "last_post": last.isoformat() if last else None,
+            "age_hours": round(age_h, 1) if age_h is not None else None,
+            "stale": bool(age_h is not None and age_h > stale_after),
+            "hits": 0,
+        }
+        if channel_health[name]["stale"]:
+            print(f"[stale] {name:20s} last post {last.isoformat()} ({age_h:.1f}h ago > {stale_after}h) -> skipped")
+            per_source[name] = 0
+            continue
         n = 0
         for post in posts:
             for host, port, user, pwd in extract(post.text or "", post.links or [], mode):
@@ -205,7 +221,8 @@ def main() -> int:
                 add(proto, host, port, user, pwd, name,
                     post.date.isoformat() if post.date else None, getattr(post, "url", None))
         per_source[name] = n
-        print(f"[ok] {name:20s} posts={len(posts):3d} hits={n:5d}")
+        channel_health[name]["hits"] = n
+        print(f"[ok] {name:20s} posts={len(posts):3d} hits={n:5d} last={last.strftime('%m-%d %H:%MZ') if last else '?'}")
 
     for lst in lists:
         name = lst["name"]
@@ -255,6 +272,7 @@ def main() -> int:
         "count": len(items),
         "by_protocol": by_proto,
         "sources": per_source,
+        "channel_health": channel_health,
         "proxies": items,
     }
     (HERE / "proxies.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
